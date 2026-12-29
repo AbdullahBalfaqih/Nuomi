@@ -7,24 +7,18 @@ import Footer from '@/components/footer';
 import { Button } from '@/components/ui/button';
 import Link from 'next/link';
 import Image from 'next/image';
-import { ShoppingCart, Loader2, Search, ListFilter, EyeOff, Eye } from 'lucide-react';
+import { ShoppingCart, Loader2, Search, ListFilter } from 'lucide-react';
 import { categories, Product } from '@/lib/products';
 import { useCart } from '@/app/layout';
-import { useAuthContext } from '@/auth/context';
 import { useToast } from '@/hooks/use-toast';
 import { Cart } from '@/cart/cart';
 import { getSupabaseBrowserClient } from '@/lib/supabase-client';
 import React, { useEffect, useState, useMemo } from 'react';
-import { useRouter } from 'next/navigation';
-import PriceDisplay from '@/components/ui/price-display';
 import { PlaceHolderImages } from '@/lib/placeholder-images';
 import { Input } from '@/components/ui/input';
 import { ToggleGroup, ToggleGroupItem } from '@/components/ui/toggle-group';
-import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
 import a from "./1.jpg";
 import B from "./2.png";
-import { Switch } from '@/components/ui/switch';
-import { Label } from '@/components/ui/label';
 
 export default function CatalogPage() {
     const { addToCart } = useCart();
@@ -32,49 +26,33 @@ export default function CatalogPage() {
     const [allProducts, setAllProducts] = useState<Product[]>([]);
     const [loading, setLoading] = useState(true);
     const supabase = getSupabaseBrowserClient();
-    const { isAuthenticated, user } = useAuthContext();
-    const router = useRouter();
-    const [isCheckingAuth, setIsCheckingAuth] = useState(true);
     const catalogHeroImage = PlaceHolderImages.find((img) => img.id === 'catalog-hero');
     const categoryKitchenImage = PlaceHolderImages.find(p => p.id === 'category-kitchen-accessories');
     const categoryCabinetImage = PlaceHolderImages.find(p => p.id === 'category-cabinet-accessories');
 
     const [searchTerm, setSearchTerm] = useState('');
     const [selectedCategory, setSelectedCategory] = useState('all');
-    const [sortOption, setSortOption] = useState('newest');
-    const [showPrices, setShowPrices] = useState(true);
 
 
     useEffect(() => {
-        if (user !== undefined) {
-            setIsCheckingAuth(false);
-            if (!isAuthenticated) {
-                router.replace('/login');
+        const fetchProducts = async () => {
+            setLoading(true);
+            const { data, error } = await supabase
+                .from('products')
+                .select('*')
+                .order('created_at', { ascending: false });
+
+            if (error) {
+                console.error('Error fetching products:', error);
+                toast({ title: 'فشل في جلب المنتجات', description: error.message, variant: 'destructive' });
+            } else {
+                setAllProducts(data as Product[]);
             }
-        }
-    }, [user, isAuthenticated, router]);
+            setLoading(false);
+        };
 
-    useEffect(() => {
-        if (isAuthenticated) {
-            const fetchProducts = async () => {
-                setLoading(true);
-                const { data, error } = await supabase
-                    .from('products')
-                    .select('*')
-                    .order('created_at', { ascending: false });
-
-                if (error) {
-                    console.error('Error fetching products:', error);
-                    toast({ title: 'فشل في جلب المنتجات', description: error.message, variant: 'destructive' });
-                } else {
-                    setAllProducts(data as Product[]);
-                }
-                setLoading(false);
-            };
-
-            fetchProducts();
-        }
-    }, [isAuthenticated, supabase, toast]);
+        fetchProducts();
+    }, [supabase, toast]);
 
 
     const handleAddToCart = (product: Product) => {
@@ -96,52 +74,22 @@ export default function CatalogPage() {
         let products = [...allProducts];
 
         if (isFiltering) {
-            // Filter by category
             if (selectedCategory !== 'all') {
                 products = products.filter(p => p.category === selectedCategory);
             }
 
-            // Filter by search term
             if (searchTerm) {
                 products = products.filter(p =>
                     p.name.toLowerCase().includes(searchTerm.toLowerCase())
                 );
             }
-        }
 
-
-        // Sort
-        switch (sortOption) {
-            case 'price_asc':
-                products.sort((a, b) => a.price - b.price);
-                break;
-            case 'price_desc':
-                products.sort((a, b) => b.price - a.price);
-                break;
-            case 'newest':
-            default:
-                // Already sorted by created_at desc from query for allProducts
-                // If we are filtering, we should re-sort
-                 if(isFiltering) {
-                    products.sort((a,b) => new Date(b.created_at).getTime() - new Date(a.created_at).getTime());
-                 }
-                break;
+            products.sort((a, b) => new Date(b.created_at).getTime() - new Date(a.created_at).getTime());
         }
 
         return products;
-    }, [allProducts, selectedCategory, searchTerm, sortOption, isFiltering]);
+    }, [allProducts, selectedCategory, searchTerm, isFiltering]);
 
-  if (isCheckingAuth || !isAuthenticated) {
-    return (
-      <div className="flex items-center justify-center h-screen bg-background">
-        <div className="flex flex-col items-center gap-4">
-          <Loader2 className="h-12 w-12 animate-spin text-primary" />
-          <p className="text-muted-foreground">جاري التحقق من الهوية...</p>
-        </div>
-      </div>
-    );
-  }
-  
   const renderProductCard = (product: Product, pIndex: number) => (
      <motion.div
         key={product.id}
@@ -160,8 +108,7 @@ export default function CatalogPage() {
               )}
             </div>
             <h3 className="font-headline text-lg font-medium truncate text-foreground">{product.name}</h3>
-            <div className="flex justify-between items-center mt-2">
-                      {showPrices ? <PriceDisplay amount={product.price} className="text-lg" /> : <div />}
+            <div className="flex justify-end items-center mt-2">
               <Button 
                 variant="outline" 
                 size="icon" 
@@ -247,41 +194,6 @@ export default function CatalogPage() {
                                   ))}
                               </ToggleGroup>
 
-                              <Select value={sortOption} onValueChange={setSortOption}>
-                                  <SelectTrigger className="w-full md:w-[180px] h-11 bg-background">
-                                      <SelectValue placeholder="ترتيب حسب" />
-                                  </SelectTrigger>
-                                  <SelectContent>
-                                      <SelectItem value="newest">الأحدث</SelectItem>
-                                      <SelectItem value="price_asc">السعر: من الأقل للأعلى</SelectItem>
-                                      <SelectItem value="price_desc">السعر: من الأعلى للأقل</SelectItem>
-                                  </SelectContent>
-                              </Select>
-                          </div>
-                      </div>
-
-                      {/* الصف الثاني: زر الأسعار */}
-                      <div className="mt-4 flex justify-center md:justify-end">
-                          <div
-                              className="flex items-center gap-3 bg-background rounded-lg px-4 h-11 cursor-pointer select-none border"
-                              onClick={() => setShowPrices(!showPrices)}
-                          >
-                              {showPrices ? (
-                                  <Eye className="h-4 w-4 text-primary" />
-                              ) : (
-                                  <EyeOff className="h-4 w-4 text-muted-foreground" />
-                              )}
-
-                              <span className="text-sm font-medium">
-                                  {showPrices ? 'إخفاء الأسعار' : 'إظهار الأسعار'}
-                              </span>
-
-                              <div dir="rtl">
-                                  <Switch
-                                      checked={showPrices}
-                                      onCheckedChange={setShowPrices}
-                                  />
-                              </div>
                           </div>
                       </div>
 

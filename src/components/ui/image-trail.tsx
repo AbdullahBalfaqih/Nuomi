@@ -186,7 +186,7 @@ const images = [
     'https://images.unsplash.com/photo-1600573472592-401b489a3cdc?w=600&q=80',
     'https://images.unsplash.com/photo-1600585154526-990dced4db0d?w=600&q=80',
     'https://images.unsplash.com/photo-1618221195710-dd6b41faaea6?w=600&q=80',
-    'https://images.unsplash.com/photo-1616486338812-3dadae4b4f9d?w=600&q=80'
+    'https://images.unsplash.com/photo-1616046229478-9901c5536a45?w=600&q=80'
 ];
 
 export default function ImageTrail({ variant = 1 }) {
@@ -205,7 +205,7 @@ export default function ImageTrail({ variant = 1 }) {
   }, [variant]);
 
   return (
-    <div className="content" ref={containerRef}>
+    <div className="image-trail content" ref={containerRef}>
       {images.map((url, i) => (
         <div className="content__img" key={i}>
           <div

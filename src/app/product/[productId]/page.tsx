@@ -13,13 +13,10 @@ import Image from 'next/image';
 import { Product } from '@/lib/products';
 import { useState, useEffect } from 'react';
 import { useCart } from '@/app/layout';
-import { useAuthContext } from '@/auth/context';
 import { useToast } from '@/hooks/use-toast';
 import AnimatedCartButton from '@/components/ui/animated-cart-button';
 import { Cart } from '@/cart/cart';
 import { getSupabaseBrowserClient } from '@/lib/supabase-client';
-import { useRouter } from 'next/navigation';
-import PriceDisplay from '@/components/ui/price-display';
 
 export default function ProductDetailPage() {
   const params = useParams();
@@ -27,27 +24,17 @@ export default function ProductDetailPage() {
   const [product, setProduct] = useState<Product | null>(null);
   const [relatedProducts, setRelatedProducts] = useState<Product[]>([]);
   const [loading, setLoading] = useState(true);
-  const { isAuthenticated, user } = useAuthContext();
-  const router = useRouter();
-  const [isCheckingAuth, setIsCheckingAuth] = useState(true);
-
   const [quantity, setQuantity] = useState(1);
   const { addToCart } = useCart();
   const { toast } = useToast();
   const supabase = getSupabaseBrowserClient();
 
   useEffect(() => {
-    if (user !== undefined) {
-      setIsCheckingAuth(false);
-      if (!isAuthenticated) {
-        router.replace('/login');
-      }
-    }
-  }, [user, isAuthenticated, router]);
-
-  useEffect(() => {
     const fetchProduct = async () => {
-      if (!productId || !isAuthenticated) return;
+      if (!productId) {
+        setLoading(false);
+        return;
+      }
       setLoading(true);
 
       const { data, error } = await supabase
@@ -55,7 +42,7 @@ export default function ProductDetailPage() {
         .select('*')
         .eq('id', productId)
         .single();
-      
+
       if (error || !data) {
         console.error("Error fetching product", error);
         setProduct(null);
@@ -73,9 +60,9 @@ export default function ProductDetailPage() {
     };
 
     fetchProduct();
-  }, [productId, supabase, isAuthenticated]);
+  }, [productId, supabase]);
 
-  if (isCheckingAuth || loading || !isAuthenticated) {
+  if (loading) {
      return (
         <div className="bg-background">
             <Header />
@@ -153,8 +140,6 @@ export default function ProductDetailPage() {
               {product.name}
             </h1>
 
-            <PriceDisplay amount={product.price} className="text-2xl text-primary mt-6" imageClassName="h-7 w-7" />
-
             <div className="prose prose-stone dark:prose-invert mt-6 text-muted-foreground">
                 <p>نقدم لكم {product.name} - مزيج مثالي من الأناقة والراحة والمتانة. مصنوعة من أجود المواد، هذه القطعة مصممة لرفع أي مساحة. تصميمها الخالد يضمن أنها ستبقى قطعة مركزية في منزلك لسنوات قادمة.</p>
                 <ul>
@@ -214,7 +199,6 @@ export default function ProductDetailPage() {
                         )}
                     </div>
                     <h3 className="font-headline text-lg font-medium truncate text-foreground">{relatedProduct.name}</h3>
-                    <PriceDisplay amount={relatedProduct.price} className="mt-2" />
                   </div>
                 </Link>
               ))}

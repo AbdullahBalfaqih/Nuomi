@@ -49,6 +49,21 @@ const imageVariants = {
   },
 };
 
+const isLoginConnectionError = (error: unknown) => {
+  if (!error || typeof error !== 'object') return false;
+
+  const { name, message, status } = error as {
+    name?: string;
+    message?: string;
+    status?: number;
+  };
+
+  return name === 'AuthRetryableFetchError' ||
+    status === 0 ||
+    (typeof status === 'number' && status >= 500) ||
+    (typeof message === 'string' && /failed to fetch|networkerror|load failed|fetch failed/i.test(message));
+};
+
 export default function LoginPage() {
   const [loginIdentifier, setLoginIdentifier] = useState('');
   const [email, setEmail] = useState('');
@@ -62,57 +77,76 @@ export default function LoginPage() {
 
   const handleLogin = async (e: React.FormEvent) => {
     e.preventDefault();
-    setStatus('loading');
     setErrorMessage('');
 
-    let userEmail: string | null = null;
-    
-    if (loginIdentifier.includes('@')) {
-      userEmail = loginIdentifier;
-    } else {
-      const { data: userData, error: userError } = await supabase
-        .from('users')
-        .select('email')
-        .eq('username', loginIdentifier)
-        .single();
-      
-      if (userError || !userData) {
-        setStatus('error');
-        setErrorMessage('اسم المستخدم أو كلمة المرور غير صحيحة.');
-        setTimeout(() => setStatus('idle'), 2000);
-        return;
-      }
-      userEmail = userData.email;
+    if (!process.env.NEXT_PUBLIC_SUPABASE_URL || !process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY) {
+      setStatus('error');
+      setErrorMessage('إعدادات Supabase غير متوفرة حاليًا. يرجى التواصل مع الفريق.');
+      setTimeout(() => setStatus('idle'), 3000);
+      return;
     }
 
-    if (!userEmail) {
+    setStatus('loading');
+
+    try {
+      let userEmail: string | null = null;
+
+      if (loginIdentifier.includes('@')) {
+        userEmail = loginIdentifier;
+      } else {
+        const { data: userData, error: userError } = await supabase
+          .from('users')
+          .select('email')
+          .eq('username', loginIdentifier)
+          .single();
+
+        if (userError || !userData) {
+          setStatus('error');
+          setErrorMessage(userError && isLoginConnectionError(userError)
+            ? 'تعذر الاتصال بخدمة تسجيل الدخول. تحقق من إعدادات Supabase وحاول مرة أخرى.'
+            : 'اسم المستخدم أو كلمة المرور غير صحيحة.');
+          setTimeout(() => setStatus('idle'), 2000);
+          return;
+        }
+        userEmail = userData.email;
+      }
+
+      if (!userEmail) {
         setStatus('error');
         setErrorMessage('تعذر العثور على البريد الإلكتروني للمستخدم.');
         setTimeout(() => setStatus('idle'), 2000);
         return;
-    }
+      }
 
-    const { data: { user }, error: signInError } = await supabase.auth.signInWithPassword({
-      email: userEmail,
-      password,
-    });
+      const { data: { user }, error: signInError } = await supabase.auth.signInWithPassword({
+        email: userEmail,
+        password,
+      });
 
-    if (signInError) {
-      setStatus('error');
-      setErrorMessage('اسم المستخدم أو كلمة المرور غير صحيحة.');
-      setTimeout(() => setStatus('idle'), 2000);
-    } else {
-      setStatus('success');
-      
-      const isAdmin = user?.user_metadata?.role === 'admin';
+      if (signInError) {
+        setStatus('error');
+        setErrorMessage(isLoginConnectionError(signInError)
+          ? 'تعذر الاتصال بخدمة تسجيل الدخول. تحقق من إعدادات Supabase وحاول مرة أخرى.'
+          : 'اسم المستخدم أو كلمة المرور غير صحيحة.');
+        setTimeout(() => setStatus('idle'), 2000);
+      } else {
+        const isAdmin = user?.user_metadata?.role === 'admin';
 
-      setTimeout(() => {
-        if (isAdmin) {
-          router.push('/admin');
-        } else {
-          router.push('/catalog');
+        if (!isAdmin) {
+          await supabase.auth.signOut();
+          setStatus('error');
+          setErrorMessage('تسجيل الدخول متاح للإداريين فقط.');
+          setTimeout(() => setStatus('idle'), 3000);
+          return;
         }
-      }, 1500);
+
+        setStatus('success');
+        setTimeout(() => router.push('/admin'), 1500);
+      }
+    } catch {
+      setStatus('error');
+      setErrorMessage('تعذر الاتصال بخدمة تسجيل الدخول. تحقق من إعدادات Supabase وحاول مرة أخرى.');
+      setTimeout(() => setStatus('idle'), 3000);
     }
   };
   
@@ -238,14 +272,14 @@ export default function LoginPage() {
                    </div>
                                   
                   <motion.h1 variants={itemVariants} className="text-3xl font-bold">
-                    {mode === 'login' && 'أهلاً بك في منزلك'}
+                    {mode === 'login' && 'دخول إدارة المتجر'}
                     {mode === 'forgotPassword' && 'إعادة تعيين كلمة المرور'}
                   </motion.h1>
                   <motion.p
                     variants={itemVariants}
                     className="text-balance text-muted-foreground"
                   >
-                    {mode === 'login' && 'الرجاء إدخال التفاصيل الخاصة بك.'}
+                    {mode === 'login' && 'تسجيل الدخول مخصص للإداريين فقط.'}
                     {mode === 'forgotPassword' && 'أدخل بريدك الإلكتروني لإرسال رابط إعادة التعيين.'}
                   </motion.p>
                 </motion.div>
@@ -291,7 +325,7 @@ export default function LoginPage() {
                         type="submit"
                         className="w-full h-12 rounded-full bg-primary hover:bg-primary/90 text-white font-semibold"
                       >
-                        تسجيل الدخول
+                        دخول الإدارة
                       </Button>
                     </motion.div>
                   </motion.form>

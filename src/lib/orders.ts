@@ -150,7 +150,7 @@ export async function getMyOrders(userId: string): Promise<{ orders?: Order[]; e
 
 export async function getCurrencySettings(): Promise<{ symbol: string, imageUrl: string | null }> {
     try {
-        const supabaseAdmin = createClient(process.env.NEXT_PUBLIC_SUPABASE_URL!, process.env.SUPABASE_SERVICE_ROLE_KEY!);
+        const supabaseAdmin = createClient(process.env.NEXT_PUBLIC_SUPABASE_URL!, process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY!);
         const { data, error } = await supabaseAdmin.from('settings').select('key, value').in('key', ['currency_symbol', 'currency_symbol_image_url']);
 
         if (error) throw error;

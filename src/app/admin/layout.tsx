@@ -67,7 +67,7 @@ export default function AdminLayout({
     if (user !== undefined) {
       setIsCheckingAuth(false);
       if (!isAuthenticated || !isAdmin) {
-        router.replace('/catalog'); // Or '/login'
+        router.replace('/login');
       }
     }
   }, [user, isAuthenticated, isAdmin, router]);

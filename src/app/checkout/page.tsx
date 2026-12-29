@@ -1,223 +1,95 @@
-
 'use client';
 
-import { useForm } from 'react-hook-form';
-import { zodResolver } from '@hookform/resolvers/zod';
-import * as z from 'zod';
+import { useEffect, useState, type FormEvent } from 'react';
 import Link from 'next/link';
 import Image from 'next/image';
-import { ArrowRight, Lock, Loader2, Upload, X, Percent } from 'lucide-react';
-import { useDropzone } from 'react-dropzone';
+import { ArrowRight } from 'lucide-react';
 import Header from '@/components/header';
 import Footer from '@/components/footer';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
-import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
-import { Form, FormControl, FormField, FormItem, FormLabel, FormMessage } from '@/components/ui/form';
+import { Label } from '@/components/ui/label';
+import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card';
 import { useCart } from '@/app/layout';
-import { useAuthContext } from '@/auth/context';
-import { Separator } from '@/components/ui/separator';
-import { useRouter } from 'next/navigation';
-import { useEffect, useState, useTransition, useCallback } from 'react';
-import { useToast } from '@/hooks/use-toast';
-import { createOrder } from '@/lib/orders';
-import { createSignedUploadUrl } from '@/app/admin/settings/actions';
-import PriceDisplay from '@/components/ui/price-display';
 
-const checkoutSchema = z.object({
-  firstName: z.string().min(1, 'الاسم الأول مطلوب'),
-  lastName: z.string().min(1, 'اسم العائلة مطلوب'),
-  email: z.string().email('عنوان بريد إلكتروني غير صالح'),
-  address: z.string().min(1, 'العنوان مطلوب'),
-  city: z.string().min(1, 'المدينة مطلوبة'),
-});
+const SALES_WHATSAPP_NUMBER = '966550376786';
 
-type CheckoutFormValues = z.infer<typeof checkoutSchema>;
+function WhatsAppIcon({ className = '' }: { className?: string }) {
+  return (
+    <svg
+      viewBox="0 0 24 24"
+      fill="currentColor"
+      className={className}
+      aria-hidden="true"
+      focusable="false"
+    >
+      <path d="M17.472 14.382c-.297-.149-1.758-.867-2.03-.967-.273-.099-.471-.148-.67.15-.197.297-.767.966-.94 1.164-.173.199-.347.223-.644.075-.297-.15-1.255-.463-2.39-1.475-.883-.788-1.48-1.761-1.653-2.059-.173-.297-.018-.458.13-.606.134-.133.298-.347.446-.52.149-.174.198-.298.298-.497.099-.198.05-.371-.025-.52-.075-.149-.669-1.612-.916-2.207-.242-.579-.487-.5-.669-.51-.173-.008-.371-.01-.57-.01-.198 0-.52.074-.792.372-.272.297-1.04 1.016-1.04 2.479 0 1.462 1.065 2.875 1.213 3.074.149.198 2.096 3.2 5.077 4.487.709.306 1.262.489 1.694.625.712.227 1.36.195 1.871.118.571-.085 1.758-.719 2.006-1.413.248-.694.248-1.289.173-1.413-.074-.124-.272-.198-.57-.347m-5.421 7.403h-.004a9.87 9.87 0 01-5.031-1.378l-.361-.214-3.741.982.998-3.648-.235-.374a9.86 9.86 0 01-1.51-5.26c.001-5.45 4.436-9.884 9.888-9.884 2.64 0 5.122 1.03 6.988 2.898a9.825 9.825 0 012.893 6.994c-.003 5.45-4.437 9.884-9.885 9.884m8.413-18.297A11.815 11.815 0 0012.05 0C5.495 0 .16 5.335.157 11.892c0 2.096.547 4.142 1.588 5.945L.057 24l6.305-1.654a11.882 11.882 0 005.683 1.448h.005c6.554 0 11.89-5.335 11.893-11.893a11.821 11.821 0 00-3.48-8.413Z" />
+    </svg>
+  );
+}
 
 export default function CheckoutPage() {
-  const { items, subtotal, discount, tax, total, clearCart } = useCart();
-  const { user, supabase } = useAuthContext();
-  const router = useRouter();
-  const { toast } = useToast();
+  const { items } = useCart();
   const [isMounted, setIsMounted] = useState(false);
-  const [isPending, startTransition] = useTransition();
-  const [proofFile, setProofFile] = useState<File | null>(null);
-  const [proofPreview, setProofPreview] = useState<string | null>(null);
-
-  const onDrop = useCallback((acceptedFiles: File[]) => {
-    if (acceptedFiles.length > 0) {
-      const file = acceptedFiles[0];
-      setProofFile(file);
-      setProofPreview(URL.createObjectURL(file));
-    }
-  }, []);
-
-  const { getRootProps, getInputProps, isDragActive } = useDropzone({
-    onDrop,
-    accept: { 'image/*': [] },
-    multiple: false,
-  });
-
-  const form = useForm<CheckoutFormValues>({
-    resolver: zodResolver(checkoutSchema),
-    defaultValues: {
-      firstName: '',
-      lastName: '',
-      email: '',
-      address: '',
-      city: '',
-    },
-  });
+  const [name, setName] = useState('');
+  const [phone, setPhone] = useState('');
+  const [errorMessage, setErrorMessage] = useState('');
+  const [successMessage, setSuccessMessage] = useState('');
 
   useEffect(() => {
     setIsMounted(true);
-    if (user) {
-      const metadata = user.user_metadata;
-      const nameParts = metadata.name?.split(' ') || ['', ''];
-      form.reset({
-        firstName: nameParts[0] || '',
-        lastName: nameParts.slice(1).join(' ') || '',
-        email: user.email || '',
-        address: metadata.address || '',
-        city: metadata.city || '',
-      });
+  }, []);
+
+  const handleSubmit = (event: FormEvent<HTMLFormElement>) => {
+    event.preventDefault();
+    setErrorMessage('');
+    setSuccessMessage('');
+
+    if (!name.trim()) {
+      setErrorMessage('يرجى كتابة اسمك قبل إرسال رسالة التواصل.');
+      return;
     }
-  }, [isMounted, user, form]);
 
-  const onSubmit = (values: CheckoutFormValues) => {
-    if (!user || !supabase) {
-        toast({ title: 'فشل إرسال الطلب', description: 'المستخدم غير مصادق عليه. يرجى تسجيل الدخول مرة أخرى.', variant: 'destructive' });
-        return;
+    if (items.length === 0) {
+      setErrorMessage('سلتك فارغة. أضف منتجًا قبل التواصل مع المبيعات.');
+      return;
     }
-    startTransition(async () => {
-        let proofUrl = null;
 
-        if (proofFile) {
-            const path = `${user?.id}/${Date.now()}_${proofFile.name}`;
-            
-            // 1. Get signed URL from server
-            const signedUrlResult = await createSignedUploadUrl(path);
-            if (signedUrlResult.error || !signedUrlResult.data) {
-                toast({ title: 'فشل الحصول على رابط الرفع', description: signedUrlResult.error, variant: 'destructive' });
-                return;
-            }
-            
-            const { token } = signedUrlResult.data;
+    const itemsList = items.map((item, index) =>
+      `*${index + 1}. ${item.name}*\n` +
+      `- الموديل: ${item.model || 'غير محدد'}\n` +
+      `- الفئة: ${item.category || 'غير محددة'}\n` +
+      `- الكمية: ${item.quantity}`
+    ).join('\n\n');
 
-            // 2. Upload file to storage using the token
-            const { error: uploadError } = await supabase.storage
-                .from('order_proofs')
-                .uploadToSignedUrl(path, token, proofFile);
+    const message = [
+      '*طلب تواصل جديد من Wood Craft*',
+      '',
+      '*بيانات العميل:*',
+      `الاسم: ${name.trim()}`,
+      ...(phone.trim() ? [`الهاتف: ${phone.trim()}`] : []),
+      '',
+      '*المنتجات المطلوبة:*',
+      itemsList,
+    ].join('\n');
 
-            if (uploadError) {
-                toast({ title: 'فشل رفع إثبات الدفع', description: uploadError.message, variant: 'destructive' });
-                return;
-            }
-            
-            // 3. Get public URL
-            const { data: urlData } = supabase.storage
-                .from('order_proofs')
-                .getPublicUrl(path);
+    const whatsappUrl = `https://wa.me/${SALES_WHATSAPP_NUMBER}?text=${encodeURIComponent(message)}`;
+    const whatsappWindow = window.open(whatsappUrl, '_blank');
 
-            proofUrl = urlData.publicUrl;
-        }
-
-        const orderData = {
-          userId: user.id,
-          customerName: `${values.firstName} ${values.lastName}`,
-          customerEmail: values.email,
-          shippingAddress: `${values.address}, ${values.city}`,
-          subtotal: subtotal,
-          discountAmount: discount,
-          taxAmount: tax,
-          total: total,
-          items: JSON.stringify(items.map(item => {
-            const { ...rest } = item;
-            return rest;
-          })),
-          proofOfPurchaseUrl: proofUrl,
-        };
-
-        const result = await createOrder(orderData);
-
-        if (result.error || !result.order) {
-            toast({
-                title: 'فشل إرسال الطلب',
-                description: result.error,
-                variant: 'destructive',
-            });
-        } else {
-            toast({
-                title: 'تم إرسال الطلب بنجاح!',
-                description: 'شكرًا لك، تم استلام طلبك وسنتواصل معك قريبًا.',
-                className: 'bg-green-100 dark:bg-green-800/30 text-green-800 dark:text-green-200 border-green-200 dark:border-green-700'
-            });
-
-            // Prepare WhatsApp message
-            const {
-                customer_name,
-                total: orderTotal,
-                subtotal: orderSubtotal,
-                discount_amount,
-                tax_amount,
-                id,
-                customer_email,
-                shipping_address,
-                items: orderItems,
-                proof_of_purchase_url
-            } = result.order;
-
-            const orderId = id.substring(0, 8);
-            
-            const itemsList = orderItems.map((item, index) => 
-                `*${index + 1}. ${item.name}*` +
-                `\n   - الكمية: ${item.quantity}` +
-                `\n   - الموديل: ${item.model || 'لا يوجد'}`
-            ).join('\n\n');
-
-            const message = `*طلب جديد من متجر NUOMI* ✨
-=========================
-
-*رقم الطلب:* \`#${orderId}\`
-
-*تفاصيل العميل:*
-  • *الاسم:* ${customer_name}
-  • *البريد الإلكتروني:* ${customer_email}
-  • *عنوان الشحن:* ${shipping_address}
-
------------------------------------
-*المنتجات المطلوبة:*
-${itemsList}
------------------------------------
-
-*الملخص المالي:*
-  • *المجموع الفرعي:* ${orderSubtotal.toFixed(2)} ر.س
-  • *الخصم:* ${discount_amount.toFixed(2)} ر.س
-  • *الضريبة (15%):* ${tax_amount.toFixed(2)} ر.س
-  • *الإجمالي:* *${orderTotal.toFixed(2)} ر.س*
-
-${proof_of_purchase_url ? `\n*إثبات الدفع:* ${proof_of_purchase_url}` : ''}
-
-=========================
-الرجاء مراجعة الطلب في لوحة التحكم.
-`.trim();
-
-            const whatsappUrl = `https://wa.me/966550376786?text=${encodeURIComponent(message)}`;
-            window.open(whatsappUrl, '_blank');
-
-            clearCart();
-            router.push('/profile');
-        }
-    });
+    if (whatsappWindow) {
+      whatsappWindow.opener = null;
+      setSuccessMessage('تم فتح واتساب وتجهيز الرسالة. أرسلها من نافذة واتساب لإرسال طلب التواصل إلى فريق المبيعات.');
+    } else {
+      setErrorMessage('تعذر فتح واتساب. اسمح للنوافذ المنبثقة في المتصفح ثم حاول مرة أخرى.');
+    }
   };
-    
+
   if (!isMounted) {
     return null;
   }
-  const userDiscountPercentage = user?.user_metadata?.discount || 0;
 
   return (
-    <div className="bg-secondary">
+    <div className="bg-secondary min-h-screen">
       <Header />
       <main className="container mx-auto px-4 md:px-6 py-24 sm:py-32">
         <div className="mb-8">
@@ -227,135 +99,86 @@ ${proof_of_purchase_url ? `\n*إثبات الدفع:* ${proof_of_purchase_url}` 
           </Link>
         </div>
 
-        <div className="grid lg:grid-cols-2 gap-12 lg:gap-16">
-          <div className="bg-background p-8 rounded-lg shadow-md h-fit sticky top-24 lg:order-last">
-            <h2 className="text-2xl font-semibold mb-6">ملخص الطلب</h2>
-            <div className="space-y-6">
-              {items.length > 0 ? (
-                items.map(item => (
-                  <div key={item.id} className="flex items-center gap-4">
-                    <div className="relative w-20 h-24 rounded-md bg-secondary overflow-hidden">
-                      {item.imageUrl && <Image src={item.imageUrl} alt={item.name} fill className="object-cover" />}
-                    </div>
-                    <div className="flex-grow">
-                      <p className="font-medium">{item.name}</p>
-                      <p className="text-sm text-muted-foreground">الكمية: {item.quantity}</p>
-                    </div>
-                    <PriceDisplay amount={item.price * item.quantity} />
-                  </div>
-                ))
-              ) : (
-                <p className="text-muted-foreground text-center">سلتك فارغة.</p>
-              )}
-            </div>
-            <Separator className="my-6" />
-            <div className="space-y-3 text-base">
-              <div className="flex justify-between">
-                <span className="text-muted-foreground">المجموع الفرعي</span>
-                <PriceDisplay amount={subtotal} />
-              </div>
-               {userDiscountPercentage > 0 && (
-                <div className="flex justify-between text-green-600">
-                    <span className="flex items-center gap-1">
-                        الخصم ({userDiscountPercentage}%)
-                        <Percent className="h-3 w-3" />
-                    </span>
-                    <span>-<PriceDisplay amount={discount} /></span>
-                </div>
-               )}
-              <div className="flex justify-between">
-                  <span className="text-muted-foreground">الضريبة (15%)</span>
-                  <PriceDisplay amount={tax} />
-              </div>
-              <Separator />
-              <div className="flex justify-between text-lg font-bold">
-                <span>الإجمالي</span>
-                <PriceDisplay amount={total} />
-              </div>
-            </div>
-          </div>
+        <div className="mb-10 max-w-3xl">
+          <h1 className="text-3xl md:text-4xl font-bold">تواصل مع فريق المبيعات</h1>
+          <p className="mt-3 text-muted-foreground">
+            اكتب اسمك ثم أرسل طلبك عبر واتساب. لا يلزم تسجيل الدخول أو الدفع عبر الإنترنت.
+          </p>
+        </div>
 
-          <div className="flex flex-col gap-8">
-            <Form {...form}>
-              <form onSubmit={form.handleSubmit(onSubmit)} className="space-y-8">
-                <Card>
-                  <CardHeader>
-                    <CardTitle className="flex items-center gap-2">
-                      <svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" className="h-5 w-5 text-primary"><path d="M5 18H3c-.6 0-1-.4-1-1V7c0-.6.4-1 1-1h10c.6 0 1 .4 1 1v11"/><path d="M14 9h4l4 4v4c0 .6-.4 1-1 1h-2"/><circle cx="7" cy="18" r="2"/><circle cx="17" cy="18" r="2"/></svg>
-                      معلومات الشحن
-                    </CardTitle>
-                  </CardHeader>
-                  <CardContent className="grid grid-cols-1 sm:grid-cols-2 gap-4">
-                    <FormField name="firstName" control={form.control} render={({ field }) => (
-                      <FormItem><FormLabel>الاسم الأول</FormLabel><FormControl><Input {...field} /></FormControl><FormMessage /></FormItem>
-                    )} />
-                    <FormField name="lastName" control={form.control} render={({ field }) => (
-                      <FormItem><FormLabel>اسم العائلة</FormLabel><FormControl><Input {...field} /></FormControl><FormMessage /></FormItem>
-                    )} />
-                    <FormField name="email" control={form.control} render={({ field }) => (
-                      <FormItem className="sm:col-span-2"><FormLabel>البريد الإلكتروني</FormLabel><FormControl><Input type="email" {...field} /></FormControl><FormMessage /></FormItem>
-                    )} />
-                    <FormField name="address" control={form.control} render={({ field }) => (
-                      <FormItem className="sm:col-span-2"><FormLabel>العنوان</FormLabel><FormControl><Input {...field} /></FormControl><FormMessage /></FormItem>
-                    )} />
-                    <FormField name="city" control={form.control} render={({ field }) => (
-                      <FormItem className="sm:col-span-2"><FormLabel>المدينة</FormLabel><FormControl><Input {...field} /></FormControl><FormMessage /></FormItem>
-                    )} />
-                  </CardContent>
-                </Card>
-
-                <Card>
-                    <CardHeader>
-                        <CardTitle>إثبات الدفع</CardTitle>
-                    </CardHeader>
-                    <CardContent>
-                         <div {...getRootProps()} className={`relative w-full aspect-video rounded-md overflow-hidden bg-muted flex items-center justify-center border-2 border-dashed cursor-pointer ${isDragActive ? 'border-primary' : 'border-border'}`}>
-                            <input {...getInputProps()} />
-                            {proofPreview ? (
-                                <>
-                                    <Image src={proofPreview} alt="معاينة إثبات الدفع" fill className="object-contain" />
-                                    <Button
-                                        type="button"
-                                        variant="destructive"
-                                        size="icon"
-                                        className="absolute top-2 right-2 h-7 w-7 rounded-full z-10"
-                                        onClick={(e) => {
-                                            e.stopPropagation();
-                                            setProofFile(null);
-                                            setProofPreview(null);
-                                        }}
-                                    >
-                                        <X className="h-4 w-4" />
-                                    </Button>
-                                </>
-                            ) : (
-                                <div className="text-center text-muted-foreground p-4">
-                                    <Upload className="mx-auto h-8 w-8 mb-2"/>
-                                    <p className="text-sm">اسحب وأفلت صورة هنا، أو انقر للتحديد</p>
-                                    <p className="text-xs text-muted-foreground/80 mt-1">اختياري</p>
-                                </div>
-                            )}
+        <div className="grid lg:grid-cols-2 gap-8 lg:gap-12 items-start">
+          <div className="lg:order-last">
+            <Card className="bg-background sticky top-24">
+              <CardHeader>
+                <CardTitle>ملخص المنتجات</CardTitle>
+                <CardDescription>تظهر هذه التفاصيل داخل رسالة واتساب.</CardDescription>
+              </CardHeader>
+              <CardContent>
+                {items.length > 0 ? (
+                  <div className="space-y-5">
+                    {items.map(item => (
+                      <div key={item.id} className="flex items-center gap-4">
+                        <div className="relative w-20 h-24 rounded-md bg-secondary overflow-hidden shrink-0">
+                          {item.imageUrl && <Image src={item.imageUrl} alt={item.name} fill className="object-cover" />}
                         </div>
-                    </CardContent>
-                </Card>
-                
-                <Button type="submit" size="lg" className="w-full" disabled={items.length === 0 || isPending}>
-                  {isPending ? (
-                      <>
-                        <Loader2 className="ms-2 h-4 w-4 animate-spin" />
-                        جاري الإرسال...
-                      </>
-                  ) : (
-                      <div className="flex items-center gap-2">
-                        <Lock className="h-4 w-4" />
-                        إتمام الطلب مقابل <PriceDisplay amount={total} imageClassName="h-5 w-5" />
+                        <div className="flex-grow min-w-0">
+                          <p className="font-medium truncate">{item.name}</p>
+                          <p className="text-sm text-muted-foreground">الموديل: {item.model || 'غير محدد'}</p>
+                          <p className="text-sm text-muted-foreground">الكمية: {item.quantity}</p>
+                        </div>
                       </div>
-                  )}
-                </Button>
-              </form>
-            </Form>
+                    ))}
+                  </div>
+                ) : (
+                  <p className="text-muted-foreground text-center py-6">سلتك فارغة.</p>
+                )}
+              </CardContent>
+            </Card>
           </div>
 
+          <Card className="bg-background">
+            <CardHeader>
+              <CardTitle>بيانات طلب التواصل</CardTitle>
+              <CardDescription>الحقل المطلوب هو الاسم.</CardDescription>
+            </CardHeader>
+            <CardContent>
+              <form onSubmit={handleSubmit} className="space-y-5">
+                <div className="space-y-2">
+                  <Label htmlFor="customerName">الاسم الكامل <span className="text-destructive">*</span></Label>
+                  <Input
+                    id="customerName"
+                    value={name}
+                    onChange={event => setName(event.target.value)}
+                    placeholder="اكتب اسمك قبل إرسال الرسالة"
+                    required
+                  />
+                </div>
+
+                <div className="space-y-2">
+                  <Label htmlFor="phone">رقم الهاتف (اختياري)</Label>
+                  <Input
+                    id="phone"
+                    type="tel"
+                    dir="ltr"
+                    value={phone}
+                    onChange={event => setPhone(event.target.value)}
+                    placeholder="+966..."
+                  />
+                </div>
+
+                {errorMessage && <p role="alert" className="text-sm text-destructive">{errorMessage}</p>}
+                {successMessage && <p role="status" className="text-sm text-green-700">{successMessage}</p>}
+
+                <Button type="submit" size="lg" className="w-full bg-green-600 hover:bg-green-700" disabled={items.length === 0}>
+                  <WhatsAppIcon className="h-6 w-6" />
+                  تواصل مع المبيعات عبر واتساب
+                </Button>
+                <p className="text-xs text-muted-foreground text-center">
+                  سيتم فتح واتساب على رقم المبيعات. أرسل الرسالة من هناك لإتمام طلب التواصل.
+                </p>
+              </form>
+            </CardContent>
+          </Card>
         </div>
       </main>
       <Footer />

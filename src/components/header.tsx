@@ -29,6 +29,7 @@ import { formatDistanceToNow } from 'date-fns';
 import { ar } from 'date-fns/locale';
 
 const navLinks = [
+    { href: "/catalog", label: "الكتالوج" },
     { href: "/about", label: "من نحن" },
     { href: "/projects", label: "المشاريع" },
     { href: "/services", label: "الخدمات" },
@@ -220,6 +221,16 @@ export default function Header() {
                     ) : (
                         <>
                             <div className="hidden md:flex items-center gap-2 bg-white/10 backdrop-blur-md rounded-full p-1">
+                                <Cart>
+                                    <Button variant="ghost" size="icon" className="relative text-foreground hover:bg-black/10 hover:text-foreground rounded-full" aria-label="عرض سلة التسوق">
+                                        <ShoppingBag className="h-5 w-5" />
+                                        {itemCount > 0 && (
+                                            <span className="absolute -top-0.5 -right-0.5 flex h-4 w-4 items-center justify-center rounded-full bg-primary text-xs font-bold text-primary-foreground">
+                                                {itemCount}
+                                            </span>
+                                        )}
+                                    </Button>
+                                </Cart>
                                 <nav className="flex items-center">
                                     {navLinks.map((link) => (
                                         <Link
@@ -232,11 +243,21 @@ export default function Header() {
                                     ))}
                                 </nav>
                                 <Button asChild className="bg-foreground text-background hover:bg-foreground/80 rounded-full font-semibold">
-                                    <Link href="/login">تسجيل الدخول</Link>
+                                    <Link href="/login">دخول الإدارة</Link>
                                 </Button>
                             </div>
 
                             <div className="md:hidden flex items-center gap-2">
+                                <Cart>
+                                    <Button variant="ghost" size="icon" className="relative text-foreground hover:bg-black/10 hover:text-foreground rounded-full" aria-label="عرض سلة التسوق">
+                                        <ShoppingBag className="h-5 w-5" />
+                                        {itemCount > 0 && (
+                                            <span className="absolute -top-0.5 -right-0.5 flex h-4 w-4 items-center justify-center rounded-full bg-primary text-xs font-bold text-primary-foreground">
+                                                {itemCount}
+                                            </span>
+                                        )}
+                                    </Button>
+                                </Cart>
                                 <Sheet open={open} onOpenChange={setOpen}>
                                     <SheetTrigger asChild>
                                         <Button variant="ghost" size="icon" aria-label="فتح القائمة" className={'text-foreground hover:bg-black/10'}>
@@ -267,7 +288,7 @@ export default function Header() {
                                                 </Link>
                                             ))}
                                             <Button asChild onClick={() => setOpen(false)} className="w-full bg-foreground text-background hover:bg-foreground/80">
-                                                <Link href="/login">تسجيل الدخول</Link>
+                                                <Link href="/login">دخول الإدارة</Link>
                                             </Button>
                                         </nav>
                                     </SheetContent>

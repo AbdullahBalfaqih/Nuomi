@@ -1,3 +1,8 @@
+.image-trail {
+  position: absolute;
+  inset: 0;
+}
+
 .content__img {
 	position: absolute;
 	top: 0;

@@ -15,7 +15,7 @@ import { useState, useEffect } from 'react';
 import { useCart } from '@/app/layout';
 import { useToast } from '@/hooks/use-toast';
 import AnimatedCartButton from '@/components/ui/animated-cart-button';
-import { Cart } from '@/cart/cart';
+import { ToastAction } from '@/components/ui/toast';
 import { getSupabaseBrowserClient } from '@/lib/supabase-client';
 
 export default function ProductDetailPage() {
@@ -25,7 +25,7 @@ export default function ProductDetailPage() {
   const [relatedProducts, setRelatedProducts] = useState<Product[]>([]);
   const [loading, setLoading] = useState(true);
   const [quantity, setQuantity] = useState(1);
-  const { addToCart } = useCart();
+  const { addToCart, openCart } = useCart();
   const { toast } = useToast();
   const supabase = getSupabaseBrowserClient();
 
@@ -97,9 +97,9 @@ export default function ProductDetailPage() {
       title: `تمت إضافة ${quantity} x ${product.name}`,
       description: "تم تحديث سلة التسوق الخاصة بك.",
       action: (
-        <Cart>
-            <Button variant="outline">عرض السلة</Button>
-        </Cart>
+        <ToastAction altText="عرض السلة" onClick={openCart}>
+          عرض السلة
+        </ToastAction>
       ),
     });
   };

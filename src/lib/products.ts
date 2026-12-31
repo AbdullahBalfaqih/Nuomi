@@ -6,7 +6,7 @@ export type Product = {
     created_at: string;
     name: string;
     price: number;
-    category: 'مطابخ' | 'خزائن' | 'اكسسوارات مطابخ' | 'اكسسوارات خزائن' | 'ديكورات';
+    category: 'مطابخ' | 'خزائن' | 'اكسسوارات مطابخ' | 'اكسسوارات خزائن' | 'اكسسوارات دواليب الملابس' | 'إضاءة' | 'اكسسوارات غرف الغسيل' | 'ديكورات';
     model: string;
     size: string;
     dimensions: string;
@@ -15,7 +15,7 @@ export type Product = {
 };
 
 export type Category = {
-    name: 'اكسسوارات مطابخ' | 'اكسسوارات خزائن';
+    name: 'اكسسوارات مطابخ' | 'اكسسوارات خزائن' | 'اكسسوارات دواليب الملابس' | 'إضاءة' | 'اكسسوارات غرف الغسيل';
     description: string;
     imageUrl: StaticImageData | string; 
     imageHint: string;
@@ -33,6 +33,24 @@ export const categories: Category[] = [
     description: 'ارتقِ بخزائنك مع مجموعتنا من الإكسسوارات الفاخرة. نظم مساحتك بأناقة مع المقسمات والمقابض المصممة.',
     imageUrl: ' ',
     imageHint: 'cabinet accessories',
+  },
+  {
+    name: 'اكسسوارات دواليب الملابس',
+    description: 'مجموعة إكسسوارات دواليب الملابس.',
+    imageUrl: '',
+    imageHint: 'bedroom accessories',
+  },
+  {
+    name: 'إضاءة',
+    description: 'مجموعة الإضاءة.',
+    imageUrl: '',
+    imageHint: 'lighting accessories',
+  },
+  {
+    name: 'اكسسوارات غرف الغسيل',
+    description: 'مجموعة إكسسوارات غرف الغسيل.',
+    imageUrl: '',
+    imageHint: 'laundry accessories',
   },
 ];
 

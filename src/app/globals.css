@@ -97,3 +97,33 @@
     stroke-dashoffset: 0;
   }
 }
+
+@keyframes wood-craft-glow-ltr {
+  0% {
+    background-position: 200% 50%;
+  }
+  100% {
+    background-position: -100% 50%;
+  }
+}
+
+.wood-craft-glow-text {
+  color: transparent;
+  -webkit-text-fill-color: transparent;
+  background-color: rgba(255, 255, 255, 0.8);
+  background-image: linear-gradient(to right, transparent 0%, #fff 50%, transparent 100%);
+  text-shadow: 0 0 18px rgba(255, 255, 255, 0.25);
+  background-size: 200% 100%;
+  background-repeat: no-repeat;
+  -webkit-background-clip: text;
+  background-clip: text;
+  animation: wood-craft-glow-ltr 4s ease-in-out infinite;
+  will-change: background-position;
+}
+
+/* Keep the landing page monochrome without changing other routes. */
+.wood-craft-landing {
+  --primary: 0 0% 0%;
+  --accent: 0 0% 0%;
+  --ring: 0 0% 0%;
+}

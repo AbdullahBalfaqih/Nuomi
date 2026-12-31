@@ -2,19 +2,19 @@
 
 import { Sheet, SheetContent, SheetHeader, SheetTitle, SheetTrigger, SheetClose } from '@/components/ui/sheet';
 import { Button } from '@/components/ui/button';
-import { useCart } from '@/app/layout';
+import { useCart } from '@/cart/context';
 import { ScrollArea } from '@/components/ui/scroll-area';
 import { Minus, Plus, Trash2, ShoppingBag } from 'lucide-react';
 import Link from 'next/link';
 import Image from 'next/image';
 
-export function Cart({ children }: { children: React.ReactNode }) {
-  const { items, removeFromCart, updateQuantity, clearCart } = useCart();
+export function Cart({ children }: { children?: React.ReactNode }) {
+  const { items, removeFromCart, updateQuantity, clearCart, cartOpen, setCartOpen } = useCart();
   const itemCount = items.reduce((acc, item) => acc + item.quantity, 0);
 
   return (
-    <Sheet>
-      <SheetTrigger asChild>{children}</SheetTrigger>
+    <Sheet open={cartOpen} onOpenChange={setCartOpen}>
+      {children ? <SheetTrigger asChild>{children}</SheetTrigger> : null}
       <SheetContent side="left" className="w-full sm:w-[450px] bg-background p-0 flex flex-col">
         <SheetHeader className="p-6 pb-4 border-b">
           <SheetTitle>سلتك ({itemCount})</SheetTitle>

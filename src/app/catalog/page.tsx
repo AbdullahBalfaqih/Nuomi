@@ -11,17 +11,23 @@ import { ShoppingCart, Loader2, Search, ListFilter } from 'lucide-react';
 import { categories, Product } from '@/lib/products';
 import { useCart } from '@/app/layout';
 import { useToast } from '@/hooks/use-toast';
-import { Cart } from '@/cart/cart';
+import { ToastAction } from '@/components/ui/toast';
 import { getSupabaseBrowserClient } from '@/lib/supabase-client';
-import React, { useEffect, useState, useMemo } from 'react';
+import React, { Suspense, useEffect, useState, useMemo } from 'react';
+import { useSearchParams } from 'next/navigation';
 import { PlaceHolderImages } from '@/lib/placeholder-images';
 import { Input } from '@/components/ui/input';
 import { ToggleGroup, ToggleGroupItem } from '@/components/ui/toggle-group';
 import a from "./1.jpg";
 import B from "./2.png";
 
-export default function CatalogPage() {
-    const { addToCart } = useCart();
+const preferredCoverProducts: Record<string, string> = {
+  'اكسسوارات مطابخ': 'اكسسوار وجه درج المونيوم صغير JANE',
+  'اكسسوارات خزائن': 'علاقة ملابس متحركة 80 - 100 سم رالفي',
+};
+
+function CatalogContent() {
+    const { addToCart, openCart } = useCart();
     const { toast } = useToast();
     const [allProducts, setAllProducts] = useState<Product[]>([]);
     const [loading, setLoading] = useState(true);
@@ -32,7 +38,14 @@ export default function CatalogPage() {
 
     const [searchTerm, setSearchTerm] = useState('');
     const [selectedCategory, setSelectedCategory] = useState('all');
+    const searchParams = useSearchParams();
+    const categoryFromUrl = searchParams.get('category');
 
+    useEffect(() => {
+        if (categoryFromUrl && categories.some((category) => category.name === categoryFromUrl)) {
+            setSelectedCategory(categoryFromUrl);
+        }
+    }, [categoryFromUrl]);
 
     useEffect(() => {
         const fetchProducts = async () => {
@@ -61,11 +74,16 @@ export default function CatalogPage() {
           title: `تمت الإضافة إلى السلة`,
           description: `${product.name} تمت إضافته إلى سلتك.`,
           action: (
-            <Cart>
-                <Button variant="outline">عرض السلة</Button>
-            </Cart>
+            <ToastAction altText="عرض السلة" onClick={openCart}>
+              عرض السلة
+            </ToastAction>
           ),
         });
+    };
+
+    const handleShowCategoryProducts = (categoryName: string) => {
+        setSearchTerm('');
+        setSelectedCategory(categoryName);
     };
 
     const isFiltering = useMemo(() => searchTerm.trim() !== '' || selectedCategory !== 'all', [searchTerm, selectedCategory]);
@@ -179,22 +197,6 @@ export default function CatalogPage() {
                               />
                           </div>
 
-                          <div className="flex items-center gap-4 w-full md:w-auto">
-                              <ToggleGroup
-                                  type="single"
-                                  value={selectedCategory}
-                                  onValueChange={(value) => value && setSelectedCategory(value)}
-                                  className="bg-background rounded-lg p-1"
-                              >
-                                  <ToggleGroupItem value="all">الكل</ToggleGroupItem>
-                                  {categories.map(cat => (
-                                      <ToggleGroupItem key={cat.name} value={cat.name}>
-                                          {cat.name}
-                                      </ToggleGroupItem>
-                                  ))}
-                              </ToggleGroup>
-
-                          </div>
                       </div>
 
                   </div>
@@ -204,6 +206,27 @@ export default function CatalogPage() {
 
         <div className="py-16 sm:py-24">
             <div className="container mx-auto px-4 md:px-6">
+              <div className="mb-12 flex flex-col items-center gap-4 text-center">
+                <h2 className="font-headline text-3xl font-bold">الأصناف</h2>
+                <ToggleGroup
+                    type="single"
+                    value={selectedCategory}
+                    onValueChange={(value) => {
+                        if (value) {
+                            setSelectedCategory(value);
+                        }
+                    }}
+                    className="bg-background rounded-lg p-1 flex-wrap"
+                    aria-label="تصفية حسب الصنف"
+                >
+                    <ToggleGroupItem value="all">الكل</ToggleGroupItem>
+                    {categories.map(cat => (
+                        <ToggleGroupItem key={cat.name} value={cat.name}>
+                            {cat.name}
+                        </ToggleGroupItem>
+                    ))}
+                </ToggleGroup>
+              </div>
               {loading ? (
                 <div className="flex justify-center items-center h-64">
                   <Loader2 className="h-12 w-12 animate-spin text-primary" />
@@ -224,17 +247,44 @@ export default function CatalogPage() {
                                   <div className="space-y-24">
                                       {categories.map(category => {
                                           const categoryProducts = allProducts.filter(p => p.category === category.name);
-                                          const categoryImage = category.name === 'اكسسوارات مطابخ' ? categoryKitchenImage : categoryCabinetImage;
+                                          if (categoryProducts.length === 0) {
+                                              return (
+                                                  <section key={category.name} className="relative">
+                                                      <div className="rounded-2xl border border-dashed border-border bg-secondary/30 p-8 text-center">
+                                                          <h2 className="font-headline text-4xl font-bold">{category.name}</h2>
+                                                          <p className="mt-4 text-lg text-muted-foreground">{category.description}</p>
+                                                          <p className="mt-4 text-muted-foreground">المنتجات ستُضاف قريبًا.</p>
+                                                      </div>
+                                                  </section>
+                                              );
+                                          }
+                                          const categoryCoverProduct =
+                                            categoryProducts.find(product => product.imageUrl && product.name === preferredCoverProducts[category.name]) ||
+                                            categoryProducts.find(product => product.imageUrl);
+                                          const fallbackCategoryImage =
+                                            category.name === 'اكسسوارات مطابخ'
+                                              ? categoryKitchenImage?.imageUrl
+                                              : category.name === 'اكسسوارات خزائن'
+                                                ? categoryCabinetImage?.imageUrl
+                                                : category.imageUrl || undefined;
+                                          const categoryImage = categoryCoverProduct?.imageUrl || fallbackCategoryImage;
 
                                           return (
                                               <section key={category.name} className="relative">
                                                   <div className="grid md:grid-cols-2 gap-12 items-center">
                                                       <div className="relative aspect-square md:aspect-[4/5] rounded-2xl overflow-hidden bg-muted">
-                                                          {categoryImage && <Image src={categoryImage.imageUrl} alt={category.name} fill className="object-cover" />}
+                                                          {categoryImage && <Image src={categoryImage} alt={categoryCoverProduct?.name || category.name} fill className="object-cover" />}
                                                       </div>
                                                       <div className="md:pe-12 text-center md:text-right">
                                                           <h2 className="font-headline text-4xl md:text-5xl font-bold">{category.name}</h2>
                                                           <p className="mt-4 text-lg text-muted-foreground max-w-md mx-auto md:mx-0">{category.description}</p>
+                                                          <Button
+                                                              type="button"
+                                                              className="mt-6 rounded-full px-6 font-semibold"
+                                                              onClick={() => handleShowCategoryProducts(category.name)}
+                                                          >
+                                                              عرض كل المنتجات
+                                                          </Button>
                                                       </div>
                                                   </div>
                                                   <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-6 md:gap-8 mt-12">
@@ -251,5 +301,19 @@ export default function CatalogPage() {
       </main>
       <Footer />
     </motion.div>
+  );
+}
+
+export default function CatalogPage() {
+  return (
+    <Suspense
+      fallback={
+        <div className="flex min-h-screen items-center justify-center bg-background">
+          <Loader2 className="h-12 w-12 animate-spin text-primary" />
+        </div>
+      }
+    >
+      <CatalogContent />
+    </Suspense>
   );
 }

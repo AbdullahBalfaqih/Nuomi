@@ -152,6 +152,11 @@ export default function LoginPage() {
   
   const handleForgotPassword = async (e: React.FormEvent) => {
     e.preventDefault();
+    if (!process.env.NEXT_PUBLIC_SUPABASE_URL || !process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY) {
+      setStatus('error');
+      setErrorMessage('إعدادات Supabase غير متوفرة حاليًا. يرجى التواصل مع الفريق.');
+      return;
+    }
     setStatus('loading');
     setErrorMessage('');
     setSuccessMessage('');
@@ -192,7 +197,7 @@ export default function LoginPage() {
               animate={{ scale: 1, opacity: 1 }}
               transition={{ delay: 0.2, duration: 0.5 }}
             >
-              <Logo className="h-14 w-auto" />
+              <Logo className="h-14 w-[228px]" />
             </motion.div>
             
             <AnimatePresence mode="wait">
@@ -272,7 +277,7 @@ export default function LoginPage() {
                    </div>
                                   
                   <motion.h1 variants={itemVariants} className="text-3xl font-bold">
-                    {mode === 'login' && 'دخول إدارة المتجر'}
+                    {mode === 'login' && 'تسجيل الدخول'}
                     {mode === 'forgotPassword' && 'إعادة تعيين كلمة المرور'}
                   </motion.h1>
                   <motion.p
@@ -325,7 +330,7 @@ export default function LoginPage() {
                         type="submit"
                         className="w-full h-12 rounded-full bg-primary hover:bg-primary/90 text-white font-semibold"
                       >
-                        دخول الإدارة
+                        تسجيل الدخول
                       </Button>
                     </motion.div>
                   </motion.form>

@@ -7,11 +7,11 @@ type LogoProps = {
 };
 
 export default function Logo({ className }: LogoProps) {
-  const logoUrl = "https://res.cloudinary.com/ddznxtb6f/image/upload/v1773617679/_PhotoFixerBot_23-31-36_UTC-removebg-preview_xwt1h8.png";
+  const logoUrl = "/images/wood-craft-logo.png";
   
   return (
       <div className={cn("relative h-[62px] w-[228px]", className)}>
-        <Image src={logoUrl} alt=" Wood Craft Logo" fill className="object-contain" />
+        <Image src={logoUrl} alt="Wood Craft Logo" fill sizes="228px" className="object-contain" />
       </div>
   );
 }

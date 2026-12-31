@@ -10,7 +10,6 @@ import { Button } from "@/components/ui/button";
 import { Sheet, SheetContent, SheetHeader, SheetTitle, SheetClose, SheetTrigger } from "@/components/ui/sheet";
 import { useCart } from "@/app/layout";
 import { useAuthContext } from "@/auth/context";
-import { Cart } from "@/cart/cart";
 import { Popover, PopoverContent, PopoverTrigger } from "@/components/ui/popover";
 import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar";
 import {
@@ -29,12 +28,8 @@ import { formatDistanceToNow } from 'date-fns';
 import { ar } from 'date-fns/locale';
 
 const navLinks = [
-    { href: "/catalog", label: "الكتالوج" },
-    { href: "/about", label: "من نحن" },
-    { href: "/projects", label: "المشاريع" },
-    { href: "/services", label: "الخدمات" },
-    { href: "/blog", label: "المدونة" },
-    { href: "/contact", label: "اتصل بنا" },
+    { href: "/catalog?category=اكسسوارات%20مطابخ", label: "اكسسوارات مطابخ" },
+    { href: "/catalog?category=اكسسوارات%20خزائن", label: "اكسسوارات خزائن" },
 ];
 
 interface Notification {
@@ -95,7 +90,7 @@ export default function Header() {
     }, [isMounted, user, supabase]);
 
 
-    const { items } = useCart();
+    const { items, openCart } = useCart();
     const itemCount = items.reduce((acc, item) => acc + item.quantity, 0);
 
     const handleLogout = async () => {
@@ -127,7 +122,7 @@ export default function Header() {
         <>
             <div className="fixed top-0 left-0 right-0 z-50 h-20 text-foreground">
                 <div className="container mx-auto flex h-full items-center justify-between px-4 md:px-6">
-                    <Link href={isUserLoggedIn ? "/catalog" : "/"} aria-label="العودة للصفحة الرئيسية" className="text-foreground">
+                    <Link href="/catalog" aria-label="العودة إلى الكتالوج" className="text-foreground">
                         <Logo />
                     </Link>
 
@@ -172,16 +167,20 @@ export default function Header() {
                                     </div>
                                 </PopoverContent>
                             </Popover>
-                            <Cart>
-                                <Button variant="ghost" size="icon" className="relative text-foreground hover:bg-black/10 hover:text-foreground rounded-full">
-                                    <ShoppingBag className="h-5 w-5" />
-                                    {itemCount > 0 && (
-                                        <span className="absolute -top-0.5 -right-0.5 flex h-4 w-4 items-center justify-center rounded-full bg-primary text-xs font-bold text-primary-foreground">
-                                            {itemCount}
-                                        </span>
-                                    )}
-                                </Button>
-                            </Cart>
+                            <Button
+                                variant="ghost"
+                                size="icon"
+                                className="relative text-foreground hover:bg-black/10 hover:text-foreground rounded-full"
+                                onClick={openCart}
+                                aria-label="عرض سلة التسوق"
+                            >
+                                <ShoppingBag className="h-5 w-5" />
+                                {itemCount > 0 && (
+                                    <span className="absolute -top-0.5 -right-0.5 flex h-4 w-4 items-center justify-center rounded-full bg-primary text-xs font-bold text-primary-foreground">
+                                        {itemCount}
+                                    </span>
+                                )}
+                            </Button>
                             <Popover open={isPopoverOpen} onOpenChange={setPopoverOpen}>
                                 <PopoverTrigger asChild>
                                     <Button variant="ghost" className="relative h-10 w-10 rounded-full">
@@ -220,44 +219,52 @@ export default function Header() {
                         </div>
                     ) : (
                         <>
-                            <div className="hidden md:flex items-center gap-2 bg-white/10 backdrop-blur-md rounded-full p-1">
-                                <Cart>
-                                    <Button variant="ghost" size="icon" className="relative text-foreground hover:bg-black/10 hover:text-foreground rounded-full" aria-label="عرض سلة التسوق">
-                                        <ShoppingBag className="h-5 w-5" />
-                                        {itemCount > 0 && (
-                                            <span className="absolute -top-0.5 -right-0.5 flex h-4 w-4 items-center justify-center rounded-full bg-primary text-xs font-bold text-primary-foreground">
-                                                {itemCount}
-                                            </span>
-                                        )}
-                                    </Button>
-                                </Cart>
+                            <div className="hidden lg:flex items-center gap-2 bg-white/10 backdrop-blur-md rounded-full p-1">
+                                <Button
+                                    variant="ghost"
+                                    size="icon"
+                                    className="relative text-foreground hover:bg-black/10 hover:text-foreground rounded-full"
+                                    onClick={openCart}
+                                    aria-label="عرض سلة التسوق"
+                                >
+                                    <ShoppingBag className="h-5 w-5" />
+                                    {itemCount > 0 && (
+                                        <span className="absolute -top-0.5 -right-0.5 flex h-4 w-4 items-center justify-center rounded-full bg-primary text-xs font-bold text-primary-foreground">
+                                            {itemCount}
+                                        </span>
+                                    )}
+                                </Button>
                                 <nav className="flex items-center">
                                     {navLinks.map((link) => (
                                         <Link
                                             key={link.href}
                                             href={link.href}
-                                            className="font-medium text-black/80 transition-colors hover:text-black px-4 py-2"
+                                            className="font-semibold text-foreground transition-colors hover:text-primary px-3 py-2 whitespace-nowrap"
                                         >
                                             <span>{link.label}</span>
                                         </Link>
                                     ))}
                                 </nav>
                                 <Button asChild className="bg-foreground text-background hover:bg-foreground/80 rounded-full font-semibold">
-                                    <Link href="/login">دخول الإدارة</Link>
+                                    <Link href="/login">تسجيل الدخول</Link>
                                 </Button>
                             </div>
 
-                            <div className="md:hidden flex items-center gap-2">
-                                <Cart>
-                                    <Button variant="ghost" size="icon" className="relative text-foreground hover:bg-black/10 hover:text-foreground rounded-full" aria-label="عرض سلة التسوق">
-                                        <ShoppingBag className="h-5 w-5" />
-                                        {itemCount > 0 && (
-                                            <span className="absolute -top-0.5 -right-0.5 flex h-4 w-4 items-center justify-center rounded-full bg-primary text-xs font-bold text-primary-foreground">
-                                                {itemCount}
-                                            </span>
-                                        )}
-                                    </Button>
-                                </Cart>
+                            <div className="lg:hidden flex items-center gap-2">
+                                <Button
+                                    variant="ghost"
+                                    size="icon"
+                                    className="relative text-foreground hover:bg-black/10 hover:text-foreground rounded-full"
+                                    onClick={openCart}
+                                    aria-label="عرض سلة التسوق"
+                                >
+                                    <ShoppingBag className="h-5 w-5" />
+                                    {itemCount > 0 && (
+                                        <span className="absolute -top-0.5 -right-0.5 flex h-4 w-4 items-center justify-center rounded-full bg-primary text-xs font-bold text-primary-foreground">
+                                            {itemCount}
+                                        </span>
+                                    )}
+                                </Button>
                                 <Sheet open={open} onOpenChange={setOpen}>
                                     <SheetTrigger asChild>
                                         <Button variant="ghost" size="icon" aria-label="فتح القائمة" className={'text-foreground hover:bg-black/10'}>
@@ -266,7 +273,7 @@ export default function Header() {
                                     </SheetTrigger>
                                     <SheetContent side="right" className="w-[300px] bg-background text-foreground p-0">
                                         <SheetHeader className="flex flex-row items-center justify-between p-4 border-b border-border">
-                                            <Link href="/" aria-label="العودة للصفحة الرئيسية" onClick={() => setOpen(false)}>
+                                            <Link href="/catalog" aria-label="العودة إلى الكتالوج" onClick={() => setOpen(false)}>
                                                 <Logo />
                                             </Link>
                                             <SheetTitle className="sr-only">قائمة الجوال</SheetTitle>
@@ -288,7 +295,7 @@ export default function Header() {
                                                 </Link>
                                             ))}
                                             <Button asChild onClick={() => setOpen(false)} className="w-full bg-foreground text-background hover:bg-foreground/80">
-                                                <Link href="/login">دخول الإدارة</Link>
+                                                <Link href="/login">تسجيل الدخول</Link>
                                             </Button>
                                         </nav>
                                     </SheetContent>
